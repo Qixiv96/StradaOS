@@ -1,13 +1,13 @@
 name: Gaode demo APK
 
-# 在 fork 里编译一个带「高德优先导航」的 debug APK，作为 Actions artifact 下载。
+# 在 fork 里编译一个带「高德优先导航」的 debug APK，发布到 Release「gaode-demo」供直接下载。
 on:
   workflow_dispatch:
   push:
     branches: [ gaode ]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -31,3 +31,13 @@ jobs:
           name: StradaOS-gaode-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+      - name: Publish APK to release gaode-demo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/*.apk StradaOS-gaode-demo.apk
+          gh release view gaode-demo >/dev/null 2>&1 || gh release create gaode-demo \
+            --title "StradaOS 高德版（演示包）" \
+            --notes "基于 StradaOS 2.52.0。导航改为高德优先：地图卡开车时先命中高德车机版/高德地图，「Abrir en otra app」会把当前终点用 androidamap:// 或 amapuri:// 直接交给高德。debug 签名，可与其他版本共存。" \
+            --prerelease
+          gh release upload gaode-demo StradaOS-gaode-demo.apk --clobber
